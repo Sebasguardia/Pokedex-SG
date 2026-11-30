@@ -18,32 +18,32 @@ export interface PokemonIndexItem {
     evolution_method?: 'level' | 'item' | 'trade' | 'other' | 'base';
 }
 
-const GRAPHQL_ENDPOINT = 'https://beta.pokeapi.co/graphql/v1beta';
+const GRAPHQL_ENDPOINT = 'https://graphql.pokeapi.co/v1beta2';
 
 const QUERY = `
 query GetGlobalPokedex {
-  pokemon_v2_pokemon(order_by: {id: asc}) {
+  pokemon(order_by: {id: asc}) {
     id
     name
     weight
     height
-    pokemon_v2_pokemonstats {
+    pokemonstats {
       base_stat
       stat_id
     }
-    pokemon_v2_pokemontypes {
-      pokemon_v2_type {
+    pokemontypes {
+      type {
         name
       }
     }
-    pokemon_v2_pokemonspecy {
+    pokemonspecy {
       evolves_from_species_id
-      pokemon_v2_pokemonevolutions(limit: 1) {
+      pokemonevolutions(limit: 1) {
         min_level
-        pokemon_v2_item {
+        item {
           name
         }
-        pokemon_v2_evolutiontrigger {
+        evolutiontrigger {
           name
         }
       }
@@ -58,7 +58,6 @@ async function fetchPokemonIndex(): Promise<PokemonIndexItem[]> {
         headers: { 
             'Content-Type': 'application/json',
             'Accept': 'application/json',
-            'Accept-Encoding': 'gzip, deflate, br',
         },
         body: JSON.stringify({ query: QUERY })
     });
@@ -69,20 +68,20 @@ async function fetchPokemonIndex(): Promise<PokemonIndexItem[]> {
 
     const json = await res.json();
     
-    return json.data.pokemon_v2_pokemon.map((p: any) => {
+    return json.data.pokemon.map((p: any) => {
         // Map stats based on stat_id: 1=hp, 2=atk, 3=def, 4=spa, 5=spd, 6=spe
-        const stats = p.pokemon_v2_pokemonstats;
+        const stats = p.pokemonstats;
         const getStat = (id: number) => stats.find((s: any) => s.stat_id === id)?.base_stat || 0;
 
         let evoMethod: 'base' | 'level' | 'item' | 'trade' | 'other' = 'base';
         
-        const species = p.pokemon_v2_pokemonspecy;
+        const species = p.pokemonspecy;
         if (species?.evolves_from_species_id) {
-            const evos = species.pokemon_v2_pokemonevolutions || [];
+            const evos = species.pokemonevolutions || [];
             if (evos.length > 0) {
-                const trigger = evos[0].pokemon_v2_evolutiontrigger?.name;
+                const trigger = evos[0].evolutiontrigger?.name;
                 const minLevel = evos[0].min_level;
-                const item = evos[0].pokemon_v2_item;
+                const item = evos[0].item;
                 
                 if (trigger === 'trade') evoMethod = 'trade';
                 else if (item || trigger === 'use-item') evoMethod = 'item';
@@ -98,7 +97,7 @@ async function fetchPokemonIndex(): Promise<PokemonIndexItem[]> {
             name: p.name,
             weight: p.weight,
             height: p.height,
-            types: p.pokemon_v2_pokemontypes.map((t: any) => t.pokemon_v2_type.name),
+            types: p.pokemontypes.map((t: any) => t.type.name),
             evolves_from_species_id: species?.evolves_from_species_id || null,
             evolution_method: evoMethod,
             stats: {

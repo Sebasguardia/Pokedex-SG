@@ -17,6 +17,7 @@ import {
 import { useFavoritesStore } from "@/lib/store/favorites.store";
 import { useCompareStore } from "@/lib/store/compare.store";
 import { useTheme } from "next-themes";
+import { useMounted } from "@/lib/hooks/useMounted";
 import {
     useState, useEffect, useCallback, memo, useRef, type ReactNode,
 } from "react";
@@ -377,7 +378,8 @@ function GroupTrigger({ group, isActive, isDimmed }: GroupTriggerProps) {
 ────────────────────────────────────────────────────────── */
 function ThemeToggle() {
     const { theme, setTheme } = useTheme();
-    const isDark = theme === "dark";
+    const mounted = useMounted();
+    const isDark = mounted && theme === "dark";
 
     return (
         <Tooltip.Provider delayDuration={700}>
@@ -389,22 +391,26 @@ function ThemeToggle() {
                         whileTap={{ scale: 0.92 }}
                         className="w-9 h-9 flex items-center justify-center border-2 border-gray-200 bg-gray-50 hover:border-[#111111] hover:bg-gray-100 transition-colors focus-visible:outline-2 focus-visible:outline-[#CC0000] focus-visible:outline-offset-2"
                     >
-                        <AnimatePresence mode="wait" initial={false}>
-                            {isDark ? (
-                                <motion.div key="moon"
-                                    initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
-                                    exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.22 }}>
-                                    <Moon className="h-4 w-4 text-gray-700" />
-                                </motion.div>
-                            ) : (
-                                <motion.div key="sun"
-                                    initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
-                                    exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.22 }}
-                                    whileHover={{ rotate: 180, transition: { duration: 0.5, ease: "linear" } }}>
-                                    <Sun className="h-4 w-4 text-gray-700" />
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
+                        {mounted ? (
+                            <AnimatePresence mode="wait" initial={false}>
+                                {isDark ? (
+                                    <motion.div key="moon"
+                                        initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
+                                        exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.22 }}>
+                                        <Moon className="h-4 w-4 text-gray-700" />
+                                    </motion.div>
+                                ) : (
+                                    <motion.div key="sun"
+                                        initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
+                                        exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.22 }}
+                                        whileHover={{ rotate: 180, transition: { duration: 0.5, ease: "linear" } }}>
+                                        <Sun className="h-4 w-4 text-gray-700" />
+                                    </motion.div>
+                                )}
+                            </AnimatePresence>
+                        ) : (
+                            <Sun className="h-4 w-4 text-gray-700 opacity-0" />
+                        )}
                     </motion.button>
                 </Tooltip.Trigger>
                 <Tooltip.Portal>

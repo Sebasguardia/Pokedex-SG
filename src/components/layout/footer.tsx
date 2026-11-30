@@ -15,6 +15,7 @@ import { useFavoritesStore } from "@/lib/store/favorites.store"
 import { useCompareStore } from "@/lib/store/compare.store"
 import { useUIStore } from "@/lib/store/ui.store"
 import { useTheme } from "next-themes"
+import { useMounted } from "@/lib/hooks/useMounted"
 import { useFilterStore } from "@/lib/store/filter.store"
 import { useRef } from "react"
 import { PokeBallSVG } from "@/components/shared/icons/pokeball-svg"
@@ -76,6 +77,7 @@ export function Footer() {
     const compare = useCompareStore()
     const { openSearch } = useUIStore()
     const { theme, setTheme } = useTheme()
+    const mounted = useMounted()
 
     // Parallax (solo si no hay reduced motion)
     const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] })
@@ -132,8 +134,8 @@ export function Footer() {
                         >
                             <FooterToolsColumn
                                 pathname={pathname}
-                                favoritesCount={favorites.favorites.length}
-                                compareCount={compare.pokemonIds.filter(Boolean).length}
+                                favoritesCount={mounted ? favorites.favorites.length : 0}
+                                compareCount={mounted ? compare.pokemonIds.filter(Boolean).length : 0}
                                 onSearchClick={openSearch}
                             />
                         </motion.div>
@@ -339,21 +341,17 @@ function FooterToolsColumn({ pathname, favoritesCount, compareCount, onSearchCli
         <div>
             <ColumnTitle title="HERRAMIENTAS" />
             <ul className="list-none p-0 m-0 mt-5">
-                {/* Comparador */}
                 <FooterLink href="/compare" label="Comparador"
                     isActive={pathname === "/compare"} index={0}
                     badge={compareCount > 0 ? { count: compareCount, variant: "dark" } : undefined}
                 />
-                {/* Favoritos */}
                 <FooterLink href="/favorites" label="Favoritos"
                     isActive={pathname === "/favorites"} index={1}
                     badge={favoritesCount > 0 ? { count: favoritesCount, variant: "red" } : undefined}
                 />
-                {/* Generaciones */}
                 <FooterLink href="/generations" label="Generaciones"
                     isActive={pathname === "/generations"} index={2}
                 />
-                {/* Búsqueda — no es un link, es un botón */}
                 <motion.li
                     custom={3} variants={linkVariants} initial="hidden"
                     whileInView="visible" viewport={{ once: true }}
@@ -496,6 +494,7 @@ function FooterInternalDivider() {
 
 // ─── FOOTER BOTTOM ────────────────────────────────────────────────────────────
 function FooterBottom({ theme, setTheme }: { theme?: string; setTheme: (t: string) => void }) {
+    const mounted = useMounted()
     return (
         <motion.div
             className="bg-[#111111] relative overflow-hidden"
@@ -566,29 +565,33 @@ function FooterBottom({ theme, setTheme }: { theme?: string; setTheme: (t: strin
                                         transition={{ duration: 0.15 }}
                                         aria-label="Cambiar tema"
                                     >
-                                        <AnimatePresence mode="wait">
-                                            {theme === "dark" ? (
-                                                <motion.span key="sun"
-                                                    initial={{ rotate: -90, opacity: 0 }}
-                                                    animate={{ rotate: 0, opacity: 1 }}
-                                                    exit={{ rotate: 90, opacity: 0 }}
-                                                    transition={{ duration: 0.25 }}
-                                                    className="block"
-                                                >
-                                                    <Sun size={14} />
-                                                </motion.span>
-                                            ) : (
-                                                <motion.span key="moon"
-                                                    initial={{ rotate: 90, opacity: 0 }}
-                                                    animate={{ rotate: 0, opacity: 1 }}
-                                                    exit={{ rotate: -90, opacity: 0 }}
-                                                    transition={{ duration: 0.25 }}
-                                                    className="block"
-                                                >
-                                                    <Moon size={14} />
-                                                </motion.span>
-                                            )}
-                                        </AnimatePresence>
+                                        {mounted ? (
+                                            <AnimatePresence mode="wait">
+                                                {theme === "dark" ? (
+                                                    <motion.span key="sun"
+                                                        initial={{ rotate: -90, opacity: 0 }}
+                                                        animate={{ rotate: 0, opacity: 1 }}
+                                                        exit={{ rotate: 90, opacity: 0 }}
+                                                        transition={{ duration: 0.25 }}
+                                                        className="block"
+                                                    >
+                                                        <Sun size={14} />
+                                                    </motion.span>
+                                                ) : (
+                                                    <motion.span key="moon"
+                                                        initial={{ rotate: 90, opacity: 0 }}
+                                                        animate={{ rotate: 0, opacity: 1 }}
+                                                        exit={{ rotate: -90, opacity: 0 }}
+                                                        transition={{ duration: 0.25 }}
+                                                        className="block"
+                                                    >
+                                                        <Moon size={14} />
+                                                    </motion.span>
+                                                )}
+                                            </AnimatePresence>
+                                        ) : (
+                                            <Sun size={14} className="opacity-0" />
+                                        )}
                                     </motion.button>
                                 </Tooltip.Trigger>
                                 <Tooltip.Portal>
